@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cosmic-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis 2.0 — Personal Accountability System</title>
+  <meta name="theme-color" content="#070b14" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="./assets/icon.svg" alt="Jarvis 2.0" />
+        <div>
+          <div class="brand-title">Jarvis 2.0</div>
+          <div class="brand-sub">Accountability OS</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-nav="dashboard">Dashboard</button>
+        <button class="nav-btn" data-nav="tasks">Commitments</button>
+        <button class="nav-btn" data-nav="calendar">Calendar</button>
+        <button class="nav-btn" data-nav="reports">Reports &amp; Analysis</button>
+        <button class="nav-btn" data-nav="journal">Reflection</button>
+        <button class="nav-btn" data-nav="settings">Settings &amp; Backup</button>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Jarvis 2.0</h1>
+          <div id="topbarDate" class="topbar-date">Loading date...</div>
+        </div>
+        <div class="topbar-actions">
+          <input id="datePicker" type="date" class="input" style="width:auto;" />
+          <button class="btn btn-primary" data-nav="tasks">+ Add Task</button>
+        </div>
+      </header>
+
+      <div id="backupReminderBanner" class="glass-card" style="display:none;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;border-color:rgba(249,115,22,0.5);">
+        <div>
+          <strong>Backup Reminder</strong>
+          <div class="muted" style="font-size:0.85rem;">Export a JSON backup to keep your accountability records safe.</div>
+        </div>
+        <button class="btn" id="exportJsonBtn">Export JSON</button>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section class="view-section active stack-lg" data-view="dashboard">
+        <div class="glass-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;">
+          <div style="display:flex;align-items:center;gap:18px;">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
+                <circle id="progressRingCircle" cx="60" cy="60" r="52" fill="none" stroke="#06b6d4" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" />
+              </svg>
+              <div class="ring-center">
+                <strong id="ringPct" style="font-size:1.35rem;">—</strong>
+                <span class="muted" style="font-size:0.7rem;">Today</span>
+              </div>
+            </div>
+            <div>
+              <div class="badge">Small Promises. Daily Actions.</div>
+              <h2 style="margin-top:8px;font-size:1.25rem;">Daily Accountability Check-In</h2>
+              <p id="motivationalMsg" class="muted" style="margin-top:4px;"></p>
+              <div class="progress-bar" style="max-width:340px;">
+                <div id="weeklyBarFill" class="progress-fill"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" style="min-width:260px;">
+            <div class="glass-card" style="padding:12px;">
+              <div class="kpi-label">Weekly Avg</div>
+              <div id="dashWeeklyAvg" style="font-size:1.2rem;font-weight:700;margin-top:4px;">—</div>
+            </div>
+            <div class="glass-card" style="padding:12px;">
+              <div class="kpi-label">Monthly Avg</div>
+              <div id="dashMonthlyAvg" style="font-size:1.2rem;font-weight:700;margin-top:4px;">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="glass-card"><div class="kpi-label">Total Tasks</div><div id="dashTotal" class="kpi-value">0</div></div>
+          <div class="glass-card"><div class="kpi-label">Completed</div><div id="dashDone" class="kpi-value">0</div></div>
+          <div class="glass-card"><div class="kpi-label">Incomplete</div><div id="dashMissed" class="kpi-value">0</div></div>
+          <div class="glass-card">
+            <div class="kpi-label">Completion Streak</div>
+            <div id="dashCompStreak" class="kpi-value">0d</div>
+            <div id="dashCompBest" class="kpi-sub">Best: 0d</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="kpi-label">Tracking Streak</div>
+            <div id="dashTrackStreak" class="kpi-value">0d</div>
+            <div id="dashTrackBest" class="kpi-sub">Best: 0d</div>
+          </div>
+          <div class="glass-card">
+            <div class="kpi-label">84-Day Completion Heatmap</div>
+            <div id="dashHeatmap" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div class="stack-sm">
+          <h3>Today's Commitments</h3>
+          <div id="dashTaskList" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section class="view-section stack-lg" data-view="tasks">
+        <div class="glass-card" style="display:flex;flex-wrap:wrap;gap:12px;">
+          <input id="taskSearch" type="search" class="input" placeholder="Search tasks..." style="flex:1;min-width:180px;" />
+          <select id="categoryFilter" class="select" style="width:auto;min-width:160px;"></select>
+        </div>
+
+        <div id="tasksViewList" class="stack-sm"></div>
+
+        <div class="grid-2">
+          <form id="addRecurringForm" class="glass-card stack-sm">
+            <h3>Add Permanent / Recurring Task</h3>
+            <input id="recTitle" type="text" class="input" placeholder="e.g., Maths - 1 Video" required />
+            <select id="recCategory" class="select"></select>
+            <select id="recRepeatType" class="select">
+              <option value="daily">Daily Repeat</option>
+              <option value="weekdays">Selected Weekdays</option>
+              <option value="custom">Custom Interval (Every 2 days)</option>
+            </select>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.82rem;">
+              <label><input type="checkbox" class="rec-weekday" value="1" /> Mon</label>
+              <label><input type="checkbox" class="rec-weekday" value="2" /> Tue</label>
+              <label><input type="checkbox" class="rec-weekday" value="3" /> Wed</label>
+              <label><input type="checkbox" class="rec-weekday" value="4" /> Thu</label>
+              <label><input type="checkbox" class="rec-weekday" value="5" /> Fri</label>
+              <label><input type="checkbox" class="rec-weekday" value="6" /> Sat</label>
+              <label><input type="checkbox" class="rec-weekday" value="0" /> Sun</label>
+            </div>
+            <input id="recStartDate" type="date" class="input" />
+            <button type="submit" class="btn btn-primary">Save Recurring Task</button>
+          </form>
+
+          <form id="addOneTimeForm" class="glass-card stack-sm">
+            <h3>Add One-Time Task</h3>
+            <input id="onceTitle" type="text" class="input" placeholder="e.g., Economics Mock Test" required />
+            <select id="onceCategory" class="select"></select>
+            <input id="onceDate" type="date" class="input" />
+            <button type="submit" class="btn btn-primary">Save One-Time Task</button>
+          </form>
+        </div>
+
+        <div class="stack-sm">
+          <h3>Manage Recurring Templates</h3>
+          <div id="recurringList" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="view-section stack-lg" data-view="calendar">
+        <div class="glass-card stack-md">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <button class="btn" id="prevMonthBtn">Prev</button>
+            <h3 id="calendarMonthLabel">Month</h3>
+            <button class="btn" id="nextMonthBtn">Next</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.8rem;">
+            <span class="badge" style="background:rgba(34,197,94,0.2);color:#86efac;">Green: All Done</span>
+            <span class="badge" style="background:rgba(234,179,8,0.2);color:#fde047;">Yellow: Partial</span>
+            <span class="badge" style="background:rgba(239,68,68,0.2);color:#fca5a5;">Red: Missed All</span>
+            <span class="badge">Grey: No Record / None</span>
+          </div>
+          <div id="calendarGrid"></div>
+        </div>
+      </section>
+
+      <!-- REPORTS & ANALYSIS -->
+      <section class="view-section stack-lg" data-view="reports">
+        <div class="glass-card stack-md">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <h3>Consistency Graph</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn" data-graph-mode="7d">7D</button>
+              <button class="btn" data-graph-mode="30d">30D</button>
+              <button class="btn" data-graph-mode="weekly">Weekly</button>
+              <button class="btn" data-graph-mode="monthly">Monthly</button>
+              <button class="btn" data-graph-mode="yearly">Yearly</button>
+              <button class="btn" data-graph-mode="overall">Overall</button>
+            </div>
+          </div>
+          <div id="consistencyChart"></div>
+          <div class="grid-4">
+            <div class="glass-card" style="padding:12px;"><div class="kpi-label">Average</div><div id="graphAvg" style="font-size:1.1rem;font-weight:700;">—</div></div>
+            <div class="glass-card" style="padding:12px;"><div class="kpi-label">Best Day</div><div id="graphBest" style="font-size:0.95rem;font-weight:700;">—</div></div>
+            <div class="glass-card" style="padding:12px;"><div class="kpi-label">Lowest Day</div><div id="graphLowest" style="font-size:0.95rem;font-weight:700;">—</div></div>
+            <div class="glass-card" style="padding:12px;"><div class="kpi-label">Trend</div><div id="graphTrend" style="font-size:1.1rem;font-weight:700;">—</div></div>
+          </div>
+        </div>
+
+        <div class="glass-card stack-md">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <h3>Period Reports</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn" data-report-period="weekly">Weekly</button>
+              <button class="btn" data-report-period="monthly">Monthly</button>
+              <button class="btn" data-report-period="yearly">Yearly</button>
+              <button class="btn" data-report-period="overall">Overall</button>
+            </div>
+          </div>
+          <div id="reportSummaryBox"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass-card stack-sm">
+            <h3>Self Analysis (Honest Failures)</h3>
+            <div id="selfAnalysisBox"></div>
+          </div>
+          <div class="glass-card stack-sm">
+            <h3>Task Performance Analysis</h3>
+            <div id="taskPerfList" class="stack-sm"></div>
+          </div>
+        </div>
+
+        <div class="glass-card stack-sm">
+          <h3>Achievements</h3>
+          <div id="achievementsList" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- JOURNAL -->
+      <section class="view-section stack-lg" data-view="journal">
+        <div class="glass-card stack-md">
+          <h3>Daily Reflection &amp; Journal</h3>
+          <label class="muted">1. Aaj maine kya achha kiya?</label>
+          <textarea id="refWentWell" class="textarea" rows="2"></textarea>
+          <label class="muted">2. Aaj mujhe kis cheez mein improvement karni chahiye thi?</label>
+          <textarea id="refImprove" class="textarea" rows="2"></textarea>
+          <label class="muted">3. Aaj maine kya seekha?</label>
+          <textarea id="refLearned" class="textarea" rows="2"></textarea>
+          <label class="muted">4. Kal main kya better karunga?</label>
+          <textarea id="refBetterTomorrow" class="textarea" rows="2"></textarea>
+          <label class="muted">Daily Notes</label>
+          <textarea id="dailyNotes" class="textarea" rows="3"></textarea>
+          <button id="saveReflectionBtn" class="btn btn-primary">Save Reflection</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view-section stack-lg" data-view="settings">
+        <div class="grid-2">
+          <div class="glass-card stack-sm">
+            <h3>Theme &amp; Categories</h3>
+            <label class="muted">Theme</label>
+            <select id="themeSelect" class="select">
+              <option value="cosmic-dark">Cosmic Dark</option>
+              <option value="midnight-violet">Midnight Violet</option>
+              <option value="obsidian-teal">Obsidian Teal</option>
+            </select>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <input id="newCategoryInput" type="text" class="input" placeholder="New category name" />
+              <button id="addCategoryBtn" class="btn">Add</button>
+            </div>
+            <div id="categoryList" style="margin-top:6px;"></div>
+          </div>
+
+          <div class="glass-card stack-sm">
+            <h3>Independent Data Management (jarvis2_*)</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button id="exportCsvBtn" class="btn">Export CSV</button>
+              <label class="btn" style="cursor:pointer;">
+                Import JSON
+                <input id="importJsonInput" type="file" accept="application/json" hidden />
+              </label>
+              <button id="resetDataBtn" class="btn btn-danger">Reset Jarvis 2.0 Data</button>
+            </div>
+            <p class="muted" style="font-size:0.82rem;">Old My Life OS localStorage keys are never accessed or modified.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="dashboard">Home</button>
+    <button class="nav-btn" data-nav="tasks">Tasks</button>
+    <button class="nav-btn" data-nav="calendar">Calendar</button>
+    <button class="nav-btn" data-nav="reports">Reports</button>
+    <button class="nav-btn" data-nav="settings">Settings</button>
+  </nav>
+
+  <div id="failModal" class="modal-backdrop">
+    <div class="glass-card modal-card stack-md">
+      <h3>Why Was This Not Complete?</h3>
+      <p class="muted" style="font-size:0.86rem;">Reason is mandatory for honest accountability.</p>
+      <select id="failReasonSelect" class="select"></select>
+      <input id="failCustomInput" type="text" class="input" placeholder="Enter custom reason..." style="display:none;" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="cancelFailBtn" class="btn">Cancel</button>
+        <button id="confirmFailBtn" class="btn btn-danger">Save Reason</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./js/storage.js"></script>
+  <script src="./js/tasks.js"></script>
+  <script src="./js/analytics.js"></script>
+  <script src="./js/calendar.js"></script>
+  <script src="./js/reports.js"></script>
+  <script src="./js/settings.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
